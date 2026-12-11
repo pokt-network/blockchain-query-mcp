@@ -13,6 +13,7 @@ import {
   CallToolRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { registry } from './services/chain-registry.js';
+import { SERVER_VERSION } from './utils/version.js';
 
 // Import all handler registration functions
 import { registerTools as registerDiscoveryTools } from './handlers/discovery-handlers.js';
@@ -29,7 +30,7 @@ import { registerTools as registerCrossChainTools } from './handlers/cross-chain
 // ---------------------------------------------------------------------------
 
 const server = new Server(
-  { name: 'blockchain-query', version: '2.0.0' },
+  { name: 'blockchain-query', version: SERVER_VERSION },
   { capabilities: { tools: {} } },
 );
 
