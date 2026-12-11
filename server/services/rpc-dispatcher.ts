@@ -87,12 +87,22 @@ export async function dispatchJsonRpc(
     throw new Error(`Failed to parse JSON response from ${url}`);
   }
 
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`Invalid JSON-RPC response from ${url}: expected a response object`);
+  }
+
   // Standard JSON-RPC error object
   const rpcResponse = parsed as { result?: unknown; error?: { message?: string; code?: number } };
-  if (rpcResponse.error) {
+  if (rpcResponse.error != null) {
     const msg = rpcResponse.error.message ?? 'Unknown JSON-RPC error';
     const code = rpcResponse.error.code != null ? ` (code ${rpcResponse.error.code})` : '';
     throw new Error(`JSON-RPC error: ${msg}${code}`);
+  }
+
+  // A success response must carry a result member. Check presence, not
+  // truthiness: `result: null` (e.g. an unknown tx hash) is a valid answer.
+  if (!('result' in rpcResponse)) {
+    throw new Error(`Invalid JSON-RPC response from ${url}: neither result nor error present`);
   }
 
   return rpcResponse.result;
