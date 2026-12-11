@@ -63,6 +63,7 @@ jobs:
             if [ -e "node_modules/$p" ]; then echo "::error::dev package $p still in node_modules"; exit 1; fi
           done
           npm ls --omit=dev --all > /dev/null
+          test -f dist/server/index.js
 
       - name: Pack MCPB
         run: mcpb pack . BlockchainQuery.mcpb
