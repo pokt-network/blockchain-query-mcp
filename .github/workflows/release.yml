@@ -46,8 +46,26 @@ jobs:
       - name: Build
         run: npm run build
 
+      # mcpb pack zips the whole directory, node_modules included. Install the
+      # packer outside the project (same version as the lockfile), then drop dev
+      # dependencies so vitest, vite, typescript etc. do not ship in the bundle.
+      - name: Install MCPB packer
+        run: npm install -g "@anthropic-ai/mcpb@$(node -p "require('./package-lock.json').packages['node_modules/@anthropic-ai/mcpb'].version")"
+
+      - name: Prune dev dependencies
+        run: |
+          npm prune --omit=dev
+          rm -rf node_modules/.vite node_modules/.cache
+
+      - name: Check bundle contents are runtime-only
+        run: |
+          for p in vitest vite tinypool typescript tsx node-forge tmp @anthropic-ai/mcpb; do
+            if [ -e "node_modules/$p" ]; then echo "::error::dev package $p still in node_modules"; exit 1; fi
+          done
+          npm ls --omit=dev --all > /dev/null
+
       - name: Pack MCPB
-        run: npm run pack
+        run: mcpb pack . BlockchainQuery.mcpb
 
       - name: Create GitHub Release
         env:
