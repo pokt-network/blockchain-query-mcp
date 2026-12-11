@@ -32,11 +32,33 @@ jobs:
       - name: Test
         run: npx vitest run
 
+      - name: Build
+        run: npm run build
+
+      # Same steps as release.yml: mcpb pack zips node_modules, so pack from a
+      # runtime-only install with the packer installed outside the project.
+      - name: Install MCPB packer
+        run: npm install -g "@anthropic-ai/mcpb@$(node -p "require('./package-lock.json').packages['node_modules/@anthropic-ai/mcpb'].version")"
+
+      - name: Prune dev dependencies
+        run: |
+          npm prune --omit=dev
+          rm -rf node_modules/.vite node_modules/.cache
+
+      - name: Check bundle contents are runtime-only
+        run: |
+          for p in vitest vite tinypool typescript tsx node-forge tmp @anthropic-ai/mcpb; do
+            if [ -e "node_modules/$p" ]; then echo "::error::dev package $p still in node_modules"; exit 1; fi
+          done
+          npm ls --omit=dev --all > /dev/null
+          test -f dist/server/index.js
+
       - name: Pack MCPB
-        run: npx @anthropic-ai/mcpb pack
+        run: mcpb pack . BlockchainQuery.mcpb
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: BlockchainQuery.mcpb
           path: BlockchainQuery.mcpb
+          if-no-files-found: error
