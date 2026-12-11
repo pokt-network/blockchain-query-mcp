@@ -101,6 +101,48 @@ describe('RpcDispatcher', () => {
     ).rejects.toThrow('Method not found');
   });
 
+  test('JSON-RPC response with neither result nor error is rejected', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(makeJsonResponse({ jsonrpc: '2.0', id: 1 })),
+    );
+
+    await expect(
+      dispatchJsonRpc(ETH_CHAIN.url, 'eth_blockNumber', [], 5_000),
+    ).rejects.toThrow('neither result nor error');
+  });
+
+  test('JSON-RPC result: null is a valid success', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(makeJsonResponse({ jsonrpc: '2.0', id: 1, result: null })),
+    );
+
+    await expect(
+      dispatchJsonRpc(ETH_CHAIN.url, 'eth_getTransactionByHash', ['0xabc'], 5_000),
+    ).resolves.toBeNull();
+  });
+
+  test.each([null, [], 'ok', 42])('JSON-RPC non-object body %j is rejected', async (body) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(makeJsonResponse(body)));
+
+    await expect(
+      dispatchJsonRpc(ETH_CHAIN.url, 'eth_blockNumber', [], 5_000),
+    ).rejects.toThrow('expected a response object');
+  });
+
+  test('dispatch reports success: false for an empty JSON-RPC envelope', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(makeJsonResponse({ jsonrpc: '2.0', id: 1 })),
+    );
+
+    const res = await dispatch(ETH_CHAIN, 'eth_blockNumber', []);
+
+    expect(res.success).toBe(false);
+    expect(res).not.toHaveProperty('data');
+  });
+
   // -----------------------------------------------------------------------
   // REST mode
   // -----------------------------------------------------------------------
